@@ -1,24 +1,44 @@
-//
-//  ContentView.swift
-//  GazeApp
-//
-//  Created by 徐宇格 on 4/19/26.
-//
-
 import SwiftUI
 
-struct ContentView: View {
-    var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
-    }
+enum AppPhase {
+    case preview
+    case calibration
+    case validation(CalibrationSession)
+    case experiment(CalibrationSession)
+    case export(CalibrationSession)
 }
 
-#Preview {
-    ContentView()
+struct ContentView: View {
+    @State private var phase: AppPhase = .preview
+
+    var body: some View {
+        switch phase {
+        case .preview:
+            PreviewView {
+                phase = .calibration
+            }
+
+        case .calibration:
+            CalibrationView { session in
+                phase = .validation(session)
+            }
+
+        case .validation(let session):
+            ValidationView(
+                session: session,
+                onProceed:     { phase = .experiment(session) },
+                onRecalibrate: { phase = .calibration }
+            )
+
+        case .experiment(let session):
+            ExperimentView(session: session) {
+                phase = .export(session)
+            }
+
+        case .export(let session):
+            ExportView(session: session) {
+                phase = .preview
+            }
+        }
+    }
 }
